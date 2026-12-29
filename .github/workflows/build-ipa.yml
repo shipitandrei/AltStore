@@ -19,16 +19,16 @@ jobs:
         run: |
           xcodebuild -version
           xcodebuild -showsdks | grep -E "iphoneos|iphonesimulator" || true
-          echo "---- Schemes in AltStore.xcodeproj ----"
-          xcodebuild -list -project AltStore.xcodeproj
+          echo "---- Schemes in AltStore.xcworkspace ----"
+          xcodebuild -list -workspace AltStore.xcworkspace
           echo "---- AltStore app version ----"
-          xcodebuild -project AltStore.xcodeproj -scheme AltStore -showBuildSettings 2>/dev/null | grep -E "MARKETING_VERSION|CURRENT_PROJECT_VERSION" | sort -u || true
+          xcodebuild -workspace AltStore.xcworkspace -scheme AltStore -showBuildSettings 2>/dev/null | grep -E "MARKETING_VERSION|CURRENT_PROJECT_VERSION" | sort -u || true
 
       - name: Build AltStore (iOS device, unsigned)
         run: |
           set -o pipefail
           xcodebuild \
-            -project AltStore.xcodeproj \
+            -workspace AltStore.xcworkspace \
             -scheme AltStore \
             -sdk iphoneos \
             -configuration Release \
