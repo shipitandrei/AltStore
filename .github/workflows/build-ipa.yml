@@ -1,0 +1,55 @@
+name: Build AltStore IPA
+
+on:
+  workflow_dispatch:
+  push:
+
+jobs:
+  build:
+    name: Build AltStore (unsigned IPA)
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout (with submodules)
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Inspect workspace, schemes, and versions
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks | grep -E "iphoneos|iphonesimulator" || true
+          echo "---- Schemes in AltStore.xcodeproj ----"
+          xcodebuild -list -project AltStore.xcodeproj
+          echo "---- AltStore app version ----"
+          xcodebuild -project AltStore.xcodeproj -scheme AltStore -showBuildSettings 2>/dev/null | grep -E "MARKETING_VERSION|CURRENT_PROJECT_VERSION" | sort -u || true
+
+      - name: Build AltStore (iOS device, unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project AltStore.xcodeproj \
+            -scheme AltStore \
+            -sdk iphoneos \
+            -configuration Release \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Package IPA
+        run: |
+          APP="build/Build/Products/Release-iphoneos/AltStore.app"
+          test -d "$APP" || { echo "AltStore.app not found at $APP"; exit 1; }
+          rm -rf Payload AltStore-patched.ipa
+          mkdir Payload
+          cp -R "$APP" Payload/
+          zip -qry AltStore-patched.ipa Payload
+          ls -lh AltStore-patched.ipa
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AltStore-patched
+          path: AltStore-patched.ipa
+          if-no-files-found: error
